@@ -1,0 +1,60 @@
+import type { HealthResponse } from '@agrosafe/shared';
+import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { version } from '../package.json';
+import type { Env } from './env';
+import { authenticate } from './lib/auth';
+import { createDb } from './lib/db';
+import { registerErrorHandlers } from './lib/errors';
+import { accessRoutes } from './routes/access';
+import { authRoutes } from './routes/auth';
+import { companyRoutes } from './routes/companies';
+import { dashboardRoutes } from './routes/dashboard';
+import { faceRoutes } from './routes/faces';
+import { farmRoutes } from './routes/farms';
+import { peopleRoutes } from './routes/people';
+import { userRoutes } from './routes/users';
+import { vehicleRoutes } from './routes/vehicles';
+
+/** Monta a API sem abrir a porta, para que os testes possam usá-la direto. */
+export async function buildApp(env: Env): Promise<FastifyInstance> {
+  const app = Fastify({ logger: env.NODE_ENV !== 'test' });
+  const db = createDb(env.DATABASE_URL);
+  app.addHook('onClose', () => db.$disconnect());
+  registerErrorHandlers(app);
+
+  await app.register(helmet);
+  await app.register(cors, {
+    origin: env.WEB_ORIGIN,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  });
+  await app.register(cookie);
+  await app.register(rateLimit, { global: false });
+
+  await app.register(
+    async (api) => {
+      api.get('/health', async (): Promise<HealthResponse> => ({ status: 'ok', version }));
+      authRoutes(api, db, env);
+
+      // Tudo o que for registrado aqui dentro exige login
+      await api.register(async (secured) => {
+        secured.addHook('onRequest', authenticate(db));
+        farmRoutes(secured, db);
+        companyRoutes(secured, db);
+        peopleRoutes(secured, db);
+        vehicleRoutes(secured, db);
+        userRoutes(secured, db);
+        accessRoutes(secured, db);
+        faceRoutes(secured, db, env.FACE_KEY);
+        dashboardRoutes(secured, db);
+      });
+    },
+    { prefix: '/api' },
+  );
+
+  return app;
+}

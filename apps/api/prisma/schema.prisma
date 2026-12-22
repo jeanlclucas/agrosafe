@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  OPERATOR
+}
+
+enum PersonType {
+  EMPLOYEE
+  VISITOR
+  CONTRACTOR
+  DRIVER
+}
+
+enum Decision {
+  ALLOWED
+  BLOCKED
+  OVERRIDDEN
+}
+
+enum BlockSubject {
+  PERSON
+  VEHICLE
+}
+
+enum BlockReason {
+  DOWNTIME_ACTIVE
+  EXIT_NOT_RECORDED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  sessions  Session[]
+  attempts  AccessAttempt[]
+  exits     Stay[]
+  consents  LgpdConsent[]
+  auditLogs AuditLog[]
+  faces     FaceTemplate[]
+  checks    FaceCheck[]
+}
+
+model Session {
+  /// SHA-256 do token. O token em si só existe no cookie.
+  tokenHash String   @id
+  userId    String   @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Company {
+  id     String  @id @default(uuid()) @db.Uuid
+  name   String
+  cnpj   String  @unique
+  phone  String?
+  active Boolean @default(true)
+
+  people   Person[]
+  vehicles Vehicle[]
+}
+
+model Farm {
+  id            String  @id @default(uuid()) @db.Uuid
+  name          String
+  code          String  @unique
+  city          String
+  state         String  @db.Char(2)
+  /// Horas de vazio exigidas de quem vem de outra granja.
+  downtimeHours Int
+  active        Boolean @default(true)
+
+  people   Person[]
+  stays    Stay[]
+  attempts AccessAttempt[]
+  blocks   AccessBlock[]
+}
+
+model Person {
+  id         String     @id @default(uuid()) @db.Uuid
+  fullName   String
+  cpf        String     @unique
+  type       PersonType
+  jobTitle   String?
+  phone      String?
+  companyId  String?    @db.Uuid
+  homeFarmId String?    @db.Uuid
+  active     Boolean    @default(true)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+
+  company  Company?        @relation(fields: [companyId], references: [id])
+  homeFarm Farm?           @relation(fields: [homeFarmId], references: [id])
+  consents LgpdConsent[]
+  stays    Stay[]
+  attempts AccessAttempt[]
+  face     FaceTemplate?
+  checks   FaceCheck[]
+}
+
+model Vehicle {
+  id        String  @id @default(uuid()) @db.Uuid
+  plate     String  @unique
+  model     String
+  type      String
+  companyId String? @db.Uuid
+  active    Boolean @default(true)
+
+  company  Company?        @relation(fields: [companyId], references: [id])
+  stays    Stay[]
+  attempts AccessAttempt[]
+}
+
+/// Consentimento para uso da biometria facial.
+model LgpdConsent {
+  id           String    @id @default(uuid()) @db.Uuid
+  personId     String    @db.Uuid
+  recordedById String    @db.Uuid
+  version      String
+  acceptedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+
+  person     Person @relation(fields: [personId], references: [id])
+  recordedBy User   @relation(fields: [recordedById], references: [id])
+
+  @@index([personId])
+}
+
+/// Assinatura facial, apagada quando o consentimento é revogado. Nenhuma foto é guardada.
+model FaceTemplate {
+  personId     String   @id @db.Uuid
+  recordedById String   @db.Uuid
+  /// Assinaturas de modelos diferentes não podem ser comparadas entre si.
+  model        String
+  /// Vetores criptografados com AES-256-GCM (ver lib/face-crypto.ts).
+  samples      Bytes
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  person     Person @relation(fields: [personId], references: [id])
+  recordedBy User   @relation(fields: [recordedById], references: [id])
+}
+
+/// Resultado de uma identificação pelo rosto. Sem pessoa, ninguém foi reconhecido.
+model FaceCheck {
+  id         String   @id @default(uuid()) @db.Uuid
+  operatorId String   @db.Uuid
+  personId   String?  @db.Uuid
+  similarity Float?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  operator User           @relation(fields: [operatorId], references: [id])
+  person   Person?        @relation(fields: [personId], references: [id])
+  attempt  AccessAttempt?
+
+  @@index([createdAt])
+}
+
+/// Toda tentativa de entrada, liberada ou não. É o histórico da portaria.
+model AccessAttempt {
+  id            String   @id @default(uuid()) @db.Uuid
+  farmId        String   @db.Uuid
+  personId      String   @db.Uuid
+  vehicleId     String?  @db.Uuid
+  operatorId    String   @db.Uuid
+  decision      Decision
+  /// Obrigatória quando um gestor libera apesar do bloqueio.
+  justification String?
+  attemptedAt   DateTime @db.Timestamptz(3)
+  /// Preenchido quando a pessoa foi identificada pelo rosto. Cada identificação vale uma vez.
+  faceCheckId   String?  @unique @db.Uuid
+
+  farm      Farm          @relation(fields: [farmId], references: [id])
+  person    Person        @relation(fields: [personId], references: [id])
+  vehicle   Vehicle?      @relation(fields: [vehicleId], references: [id])
+  operator  User          @relation(fields: [operatorId], references: [id])
+  faceCheck FaceCheck?    @relation(fields: [faceCheckId], references: [id])
+  blocks    AccessBlock[]
+  stays     Stay[]
+
+  @@index([attemptedAt])
+  @@index([farmId, attemptedAt])
+  @@index([personId, attemptedAt])
+}
+
+/// Motivo de um bloqueio. Pessoa e veículo podem ser bloqueados na mesma tentativa.
+model AccessBlock {
+  id           String       @id @default(uuid()) @db.Uuid
+  attemptId    String       @db.Uuid
+  subject      BlockSubject
+  reason       BlockReason
+  originFarmId String       @db.Uuid
+  releaseAt    DateTime?    @db.Timestamptz(3)
+
+  attempt    AccessAttempt @relation(fields: [attemptId], references: [id])
+  originFarm Farm          @relation(fields: [originFarmId], references: [id])
+
+  @@index([attemptId])
+}
+
+/// Permanência de uma pessoa OU de um veículo em uma granja (garantido por CHECK no banco).
+model Stay {
+  id         String    @id @default(uuid()) @db.Uuid
+  attemptId  String    @db.Uuid
+  farmId     String    @db.Uuid
+  personId   String?   @db.Uuid
+  vehicleId  String?   @db.Uuid
+  enteredAt  DateTime  @db.Timestamptz(3)
+  leftAt     DateTime? @db.Timestamptz(3)
+  exitedById String?   @db.Uuid
+
+  attempt  AccessAttempt @relation(fields: [attemptId], references: [id])
+  farm     Farm          @relation(fields: [farmId], references: [id])
+  person   Person?       @relation(fields: [personId], references: [id])
+  vehicle  Vehicle?      @relation(fields: [vehicleId], references: [id])
+  exitedBy User?         @relation(fields: [exitedById], references: [id])
+
+  @@index([personId, leftAt])
+  @@index([vehicleId, leftAt])
+  @@index([farmId, leftAt])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  action    String
+  entity    String
+  /// Vazio em ações sobre um conjunto, como a exportação do histórico.
+  entityId  String?  @db.Uuid
+  details   Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([createdAt])
+}

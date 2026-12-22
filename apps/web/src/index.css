@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+/* Azul e laranja continuam distintos para quem tem daltonismo; verde e vermelho, não. */
+@theme {
+  --color-chart-entries: light-dark(#257de0, #338ced);
+  --color-chart-blocked: light-dark(#f47230, #e76624);
+}
+
+:root {
+  color-scheme: light dark;
+}
