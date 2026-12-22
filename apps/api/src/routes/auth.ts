@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Env } from '../env';
 import { authenticate, login, logout, SESSION_COOKIE, SESSION_SECONDS } from '../lib/auth';
 import type { Db } from '../lib/db';
+import { AppError } from '../lib/errors';
 
 export function authRoutes(app: FastifyInstance, db: Db, env: Env): void {
   const cookie = {
@@ -13,11 +14,22 @@ export function authRoutes(app: FastifyInstance, db: Db, env: Env): void {
     secure: env.NODE_ENV === 'production',
   } as const;
 
+  // O limite por IP não segura um ataque vindo de muitos endereços contra a mesma conta
+  const checkAccountLimit = app.createRateLimit({
+    max: 50,
+    timeWindow: '1 hour',
+    keyGenerator: (request) => `login:${loginSchema.parse(request.body).email}`,
+  });
+
   app.post(
     '/auth/login',
     { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
     async (request, reply) => {
       const { email, password } = loginSchema.parse(request.body);
+      const limit = await checkAccountLimit(request);
+      if (!limit.isAllowed && limit.isExceeded) {
+        throw new AppError(429, 'TOO_MANY_REQUESTS', 'Muitas tentativas. Aguarde e tente de novo.');
+      }
       const { token, user } = await login(db, email, password);
       reply.setCookie(SESSION_COOKIE, token, { ...cookie, maxAge: SESSION_SECONDS });
       return user;

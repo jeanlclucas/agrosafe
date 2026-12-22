@@ -1,4 +1,4 @@
-import type { Decision, PersonType, Role } from './schemas';
+import type { Decision, PersonType, Role } from './constants';
 
 export const PERSON_TYPE_LABEL: Record<PersonType, string> = {
   EMPLOYEE: 'Funcionário',

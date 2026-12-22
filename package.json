@@ -13,7 +13,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c green,blue \"npm run dev -w @agrosafe/api\" \"npm run dev -w @agrosafe/web\"",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "npm run typecheck --workspaces && tsc -p e2e",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -22,13 +22,16 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "test:db": "vitest run --project db",
+    "test:e2e": "playwright test",
     "db:migrate": "npm run db:migrate -w @agrosafe/api",
     "db:deploy": "npm run db:deploy -w @agrosafe/api",
     "db:seed": "npm run db:seed -w @agrosafe/api",
     "db:setup": "npm run db:setup -w @agrosafe/api"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
@@ -36,6 +39,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"

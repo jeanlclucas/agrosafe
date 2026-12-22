@@ -15,9 +15,13 @@ import type { Db } from '../lib/db';
 import { AppError } from '../lib/errors';
 import { deleteFace } from '../lib/faces';
 import { contains, paginate } from '../lib/list';
+import { anonymizePerson, assertNotAnonymized } from '../lib/people';
 
 // O CPF completo só sai na consulta individual feita por administrador ou gestor
-const withMaskedCpf = <T extends Person>(person: T): T => ({ ...person, cpf: maskCpf(person.cpf) });
+const withMaskedCpf = <T extends Person>(person: T): T => ({
+  ...person,
+  cpf: person.cpf && maskCpf(person.cpf),
+});
 
 const personDetails = {
   consents: { where: { revokedAt: null }, select: { id: true, version: true, acceptedAt: true } },
@@ -70,6 +74,7 @@ export function peopleRoutes(app: FastifyInstance, db: Db): void {
     const { id } = idParamSchema.parse(request.params);
     const data = personPatchSchema.parse(request.body);
     return db.$transaction(async (tx) => {
+      await assertNotAnonymized(tx, id);
       const updated = await tx.person.update({ where: { id }, data });
       await audit(tx, request.user.id, 'UPDATE', 'Person', id, changedFields(data));
       return withMaskedCpf(updated);
@@ -79,6 +84,7 @@ export function peopleRoutes(app: FastifyInstance, db: Db): void {
   app.post('/people/:id/consent', async (request, reply) => {
     const { id: personId } = idParamSchema.parse(request.params);
     const consent = await db.$transaction(async (tx) => {
+      await assertNotAnonymized(tx, personId);
       const created = await tx.lgpdConsent.create({
         data: { personId, recordedById: request.user.id, version: CONSENT_VERSION },
       });
@@ -100,6 +106,12 @@ export function peopleRoutes(app: FastifyInstance, db: Db): void {
       // Sem consentimento, a biometria não pode continuar guardada
       await deleteFace(tx, request.user.id, personId);
     });
+    return reply.code(204).send();
+  });
+
+  app.post('/people/:id/anonymize', { onRequest: requireRole('ADMIN') }, async (request, reply) => {
+    const { id } = idParamSchema.parse(request.params);
+    await anonymizePerson(db, request.user.id, id);
     return reply.code(204).send();
   });
 }

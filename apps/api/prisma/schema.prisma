@@ -92,16 +92,19 @@ model Farm {
 }
 
 model Person {
-  id         String     @id @default(uuid()) @db.Uuid
-  fullName   String
-  cpf        String     @unique
-  type       PersonType
-  jobTitle   String?
-  phone      String?
-  companyId  String?    @db.Uuid
-  homeFarmId String?    @db.Uuid
-  active     Boolean    @default(true)
-  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+  id           String     @id @default(uuid()) @db.Uuid
+  fullName     String
+  /// Vazio só depois que os dados pessoais são apagados.
+  cpf          String?    @unique
+  type         PersonType
+  jobTitle     String?
+  phone        String?
+  companyId    String?    @db.Uuid
+  homeFarmId   String?    @db.Uuid
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  /// Quando os dados pessoais foram apagados. O histórico de visitas continua, sem o nome.
+  anonymizedAt DateTime?  @db.Timestamptz(3)
 
   company  Company?        @relation(fields: [companyId], references: [id])
   homeFarm Farm?           @relation(fields: [homeFarmId], references: [id])

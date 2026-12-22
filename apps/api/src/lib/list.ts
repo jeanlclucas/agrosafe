@@ -3,4 +3,8 @@ export const paginate = ({ page, pageSize }: { page: number; pageSize: number })
   take: pageSize,
 });
 
-export const contains = (q: string) => ({ contains: q, mode: 'insensitive' as const });
+/** Busca o texto como foi digitado: no LIKE, `%` e `_` valeriam por qualquer caractere. */
+export const contains = (q: string) => ({
+  contains: q.replace(/[\\%_]/g, '\\$&'),
+  mode: 'insensitive' as const,
+});

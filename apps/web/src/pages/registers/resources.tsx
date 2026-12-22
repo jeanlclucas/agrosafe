@@ -64,7 +64,7 @@ export const PEOPLE = define<Person>({
   name: (row) => row.fullName,
   columns: [
     { title: 'Nome', render: (row) => row.fullName },
-    { title: 'CPF', render: (row) => row.cpf },
+    { title: 'CPF', render: (row) => row.cpf ?? '-' },
     { title: 'Tipo', render: (row) => PERSON_TYPE_LABEL[row.type] },
     { title: 'Rosto', render: (row) => (row.face ? 'Cadastrado' : 'Não cadastrado') },
   ],

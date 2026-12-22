@@ -4,6 +4,7 @@ import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import vercel from './vercel.json' with { type: 'json' };
 
 const humanModels = path.join(
   path.dirname(createRequire(import.meta.url).resolve('@vladmandic/human')),
@@ -13,6 +14,11 @@ const modelFiles = ['blazeface', 'facemesh', 'iris', 'antispoof', 'liveness'].fl
   `${name}.json`,
   `${name}.bin`,
 ]);
+
+/** Os mesmos cabeçalhos da hospedagem, para os testes conferirem o que vai ao ar. */
+const securityHeaders = Object.fromEntries(
+  vercel.headers.flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
+);
 
 /** Publica os modelos que vêm no pacote npm, para o navegador não depender de outro servidor. */
 function faceModels(): Plugin {
@@ -46,6 +52,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), faceModels()],
     // Só são importadas ao abrir a câmera; sem isto, o Vite recarregaria a página nessa hora
     optimizeDeps: { include: ['@vladmandic/human', 'onnxruntime-web/wasm'] },
+    preview: { headers: securityHeaders },
     server: {
       port: 5173,
       strictPort: true,

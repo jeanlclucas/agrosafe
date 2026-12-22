@@ -11,7 +11,8 @@ type Entity =
   | 'FaceTemplate'
   | 'AccessAttempt'
   | 'Stay';
-type Action = 'CREATE' | 'UPDATE' | 'DELETE' | 'REVOKE' | 'OVERRIDE' | 'CORRECT_EXIT' | 'EXPORT';
+type Action =
+  'CREATE' | 'UPDATE' | 'DELETE' | 'REVOKE' | 'OVERRIDE' | 'CORRECT_EXIT' | 'EXPORT' | 'ANONYMIZE';
 
 /** Use na mesma transação da mudança: ou as duas gravam, ou nenhuma. */
 export async function audit(

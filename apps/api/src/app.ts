@@ -3,7 +3,7 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { version } from '../package.json';
 import type { Env } from './env';
 import { authenticate } from './lib/auth';
@@ -21,7 +21,16 @@ import { vehicleRoutes } from './routes/vehicles';
 
 /** Monta a API sem abrir a porta, para que os testes possam usá-la direto. */
 export async function buildApp(env: Env): Promise<FastifyInstance> {
-  const app = Fastify({ logger: env.NODE_ENV !== 'test' });
+  const app = Fastify({
+    // Só os últimos endereços da lista vêm da hospedagem; o resto o visitante pode inventar
+    trustProxy: (_address, hop) => hop < env.TRUSTED_PROXIES,
+    logger: env.NODE_ENV !== 'test' && {
+      serializers: {
+        // Sem os parâmetros da busca, que podem ter nomes de pessoas
+        req: ({ method, url, ip }: FastifyRequest) => ({ method, url: url.split('?')[0], ip }),
+      },
+    },
+  });
   const db = createDb(env.DATABASE_URL);
   app.addHook('onClose', () => db.$disconnect());
   registerErrorHandlers(app);
@@ -33,7 +42,8 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   });
   await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  // Limite geral por IP, folgado para o uso normal. O login e o rosto têm limites próprios
+  await app.register(rateLimit, { max: 600, timeWindow: '1 minute' });
 
   await app.register(
     async (api) => {
@@ -43,6 +53,10 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
       // Tudo o que for registrado aqui dentro exige login
       await api.register(async (secured) => {
         secured.addHook('onRequest', authenticate(db));
+        // Dados pessoais não podem ficar guardados no navegador nem em servidores no caminho
+        secured.addHook('onSend', async (_request, reply) => {
+          reply.header('Cache-Control', 'no-store');
+        });
         farmRoutes(secured, db);
         companyRoutes(secured, db);
         peopleRoutes(secured, db);

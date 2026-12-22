@@ -20,13 +20,15 @@ export interface Named {
 export interface Person {
   id: string;
   fullName: string;
-  cpf: string;
+  /** Vazio só depois que os dados pessoais são apagados. */
+  cpf: string | null;
   type: PersonType;
   jobTitle: string | null;
   phone: string | null;
   companyId: string | null;
   homeFarmId: string | null;
   active: boolean;
+  anonymizedAt: string | null;
   face: { createdAt: string } | null;
 }
 
@@ -202,6 +204,7 @@ export const api = {
   identifyFace: (vector: number[]) =>
     request<FaceCheckResult>('POST', '/faces/identify', { vector }),
 
+  anonymize: (id: string) => request<void>('POST', `/people/${id}/anonymize`),
   situation: (personId: string) =>
     request<{ person: OpenStay | null }>('GET', `/access/situation${query({ personId })}`),
   enter: (input: EntryInput) => request<Attempt>('POST', '/access/entries', input),
