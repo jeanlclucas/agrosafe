@@ -11,6 +11,8 @@ process.env.DATABASE_URL = await recreateDatabase('agrosafe_e2e');
 process.env.SEED_PASSWORD = PASSWORD;
 process.env.API_PORT = String(API_PORT);
 await import('../apps/api/prisma/seed');
+// Só para os prints do README: os testes contam com um histórico pequeno
+if (process.env.DEMO) await import('../apps/api/prisma/demo');
 
 const api = await buildApp(
   loadEnv({

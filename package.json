@@ -26,6 +26,7 @@
     "db:migrate": "npm run db:migrate -w @agrosafe/api",
     "db:deploy": "npm run db:deploy -w @agrosafe/api",
     "db:seed": "npm run db:seed -w @agrosafe/api",
+    "db:demo": "npm run db:demo -w @agrosafe/api",
     "db:setup": "npm run db:setup -w @agrosafe/api"
   },
   "devDependencies": {

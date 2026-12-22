@@ -27,12 +27,18 @@ function DecisionBadge({ decision }: Pick<HistoryItem, 'decision'>) {
 
 function reason({ blocks, justification }: HistoryItem): string {
   if (justification) return justification;
-  return blocks
-    .map(({ releaseAt, originFarm }) =>
-      releaseAt
-        ? `Vazio de ${originFarm.name} até ${formatDateTime(releaseAt)}`
-        : `Sem saída registrada em ${originFarm.name}`,
-    )
+  // Pessoa e veículo costumam vir juntos do mesmo lugar, e o motivo sairia repetido
+  const subjects = new Map<string, string[]>();
+  for (const { subject, releaseAt, originFarm } of blocks) {
+    const text = releaseAt
+      ? `vazio de ${originFarm.name} até ${formatDateTime(releaseAt)}`
+      : `sem saída registrada em ${originFarm.name}`;
+    const who = subject === 'PERSON' ? 'pessoa' : 'veículo';
+    subjects.set(text, [...(subjects.get(text) ?? []), who]);
+  }
+  return [...subjects]
+    .map(([text, who]) => `${who.join(' e ')}: ${text}`)
+    .map((text) => text.charAt(0).toUpperCase() + text.slice(1))
     .join('. ');
 }
 

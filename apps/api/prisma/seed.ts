@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
-import { isValidCpf } from '@agrosafe/shared';
 import { hashPassword } from '../src/lib/auth';
 import { createDb } from '../src/lib/db';
+import { fakeCpf } from './fake';
 
 const envFile = new URL('../../../.env', import.meta.url);
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -15,16 +15,6 @@ if (!SEED_PASSWORD || SEED_PASSWORD.length < 10) {
 const db = createDb(DATABASE_URL);
 const now = Date.now();
 const hoursAgo = (hours: number) => new Date(now - hours * 3_600_000);
-
-/** Monta um CPF fictício com dígitos verificadores corretos. */
-function fakeCpf(sequence: number): string {
-  const base = String(sequence).padStart(9, '0');
-  for (let digits = 0; digits < 100; digits++) {
-    const cpf = base + String(digits).padStart(2, '0');
-    if (isValidCpf(cpf)) return cpf;
-  }
-  throw new Error('Não foi possível gerar o CPF');
-}
 
 async function seed(passwordHash: string) {
   await db.$transaction(async (tx) => {

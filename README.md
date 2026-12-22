@@ -6,7 +6,12 @@ Quem esteve em uma granja precisa esperar um período antes de entrar em outra, 
 transportar doenças entre os plantéis. O AgroSafe calcula esse prazo e informa se a entrada
 pode ser liberada e, se não puder, quando poderá.
 
-> Em desenvolvimento. Falta a demonstração online.
+![Portaria bloqueando quem veio de outra granja e a liberação justificada pelo gestor](docs/images/portaria.gif)
+
+**O que tem aqui:** React, TypeScript, Fastify, PostgreSQL e Prisma · reconhecimento facial que roda no
+navegador · 3 perfis de acesso e auditoria · testes unitários, de API com banco real e de ponta a ponta.
+
+> Projeto de portfólio, com pessoas e granjas fictícias. A demonstração online está a caminho.
 
 ## Telas
 
@@ -19,6 +24,57 @@ pode ser liberada e, se não puder, quando poderá.
 - **Auditoria:** quem criou, alterou, liberou ou exportou o quê.
 
 As telas funcionam no celular e no computador, no tema claro e no escuro.
+
+| Painel                                                           | Histórico                                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| ![Gráficos de entradas e bloqueios](docs/images/painel.png)      | ![Tentativas de entrada com motivo e saída](docs/images/historico.png)    |
+| **Cadastros**                                                    | **Portaria no celular**                                                   |
+| ![Lista de pessoas com CPF mascarado](docs/images/cadastros.png) | <img src="docs/images/celular.png" alt="Entrada bloqueada" width="240" /> |
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  subgraph navegador [Navegador]
+    camera[Câmera] --> modelos[Modelos faciais]
+    telas[Telas em React]
+  end
+  subgraph servidor [API em Fastify]
+    permissao[Sessão e perfil] --> regra[Regra do vazio sanitário]
+    permissao --> rosto[Comparação de rostos]
+  end
+  modelos -- "assinatura de 128 números" --> permissao
+  telas -- "granja, pessoa e veículo" --> permissao
+  regra --> banco[(PostgreSQL)]
+  rosto -- "assinaturas criptografadas" --> banco
+```
+
+A decisão de liberar é sempre da API:
+
+```mermaid
+flowchart TD
+  inicio([Pedido de entrada]) --> dentro{Consta dentro de outra granja?}
+  dentro -- Sim --> saida[Bloqueado até registrar a saída]
+  dentro -- Não --> prazo{Já cumpriu o prazo da granja de destino?}
+  prazo -- Sim --> liberado[Liberado]
+  prazo -- Não --> gestor{Um gestor justificou a liberação?}
+  gestor -- Sim --> excecao[Liberado por gestor, com auditoria]
+  gestor -- Não --> bloqueado[Bloqueado, com contagem regressiva]
+```
+
+A mesma verificação vale para o veículo. O prazo é o da granja de destino e conta da última saída de
+outra granja. Dois pedidos ao mesmo tempo para a mesma pessoa são avaliados um de cada vez.
+
+## Decisões técnicas
+
+| Decisão                                   | Por quê                                                                  |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| O rosto identifica, mas não libera        | Um erro do modelo não pode furar a regra sanitária                       |
+| Modelos faciais no navegador              | A foto nunca sai do aparelho, e o servidor não precisa de placa de vídeo |
+| Assinaturas criptografadas pela aplicação | Quem copiar o banco sem a chave não lê a biometria                       |
+| Sessão no banco, e não em JWT             | Desativar uma conta ou trocar a senha derruba o acesso na hora           |
+| Histórico não é apagado, é anonimizado    | Atende a pedidos de exclusão sem perder o rastreamento de doenças        |
+| Um pacote compartilhado                   | A regra sanitária e as validações são escritas e testadas uma vez só     |
 
 ## Estrutura
 
@@ -103,6 +159,7 @@ npm install
 npm run db:setup # com Docker, use npm run db:up
 npm run db:deploy
 npm run db:seed
+npm run db:demo # opcional: dois meses de movimento fictício
 npm run dev
 ```
 
@@ -144,6 +201,7 @@ O GitHub Actions roda tudo a cada envio.
 | `npm run typecheck`  | Confere os tipos                                                                 |
 | `npm run lint`       | Procura problemas no código                                                      |
 | `npm run build`      | Gera a versão de produção                                                        |
+| `npm run db:demo`    | Acrescenta pessoas e dois meses de movimento fictício                            |
 | `npm run db:setup`   | Cria o usuário e o banco no PostgreSQL instalado                                 |
 | `npm run db:up`      | Sobe o PostgreSQL pelo Docker                                                    |
 | `npm run db:migrate` | Cria uma migração após mudar o schema                                            |
