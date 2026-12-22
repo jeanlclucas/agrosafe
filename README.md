@@ -1,0 +1,119 @@
+# AgroSafe
+
+Controle de acesso a granjas com verificação de **vazio sanitário**.
+
+Quem esteve em uma granja precisa esperar um período antes de entrar em outra, para não
+transportar doenças entre os plantéis. O AgroSafe calcula esse prazo e informa se a entrada
+pode ser liberada e, se não puder, quando poderá.
+
+> Em desenvolvimento. Prontos: a API, o reconhecimento facial e as telas. Faltam os testes de ponta a
+> ponta e a demonstração online.
+
+## Telas
+
+- **Portaria:** identifica pelo rosto ou CPF e mostra LIBERADO ou BLOQUEADO, com o motivo e a contagem
+  regressiva do prazo. Tem modo de tela cheia e já abre a câmera para a próxima pessoa.
+- **Dentro agora:** quem e quais veículos estão em cada granja, há quanto tempo, e o registro de saída.
+- **Painel:** entradas e bloqueios por dia e por granja, e quantas pessoas ainda estão em vazio.
+- **Histórico:** todas as tentativas, com filtros e exportação em CSV.
+- **Cadastros:** pessoas, veículos, empresas, granjas e usuários.
+- **Auditoria:** quem criou, alterou, liberou ou exportou o quê.
+
+As telas funcionam no celular e no computador, no tema claro e no escuro.
+
+## Estrutura
+
+| Pasta             | Conteúdo                                       |
+| ----------------- | ---------------------------------------------- |
+| `apps/web`        | Interface: React, Vite e Tailwind CSS          |
+| `apps/api`        | API: Fastify, Prisma e PostgreSQL              |
+| `packages/shared` | Regra sanitária e validações usadas pelos dois |
+
+## Reconhecimento facial
+
+O rosto só **identifica** a pessoa. Quem libera a entrada é a regra do vazio sanitário, e quem não
+for reconhecido, ou não quiser usar o rosto, é identificado pelo CPF.
+
+1. O navegador encontra o rosto, pede uma piscada e procura sinais de foto impressa ou de tela.
+2. O modelo SFace transforma o rosto em uma assinatura de 128 números. A imagem não sai do
+   navegador.
+3. A API compara a assinatura com as cadastradas. Se duas pessoas forem parecidas demais, ninguém é
+   escolhido.
+4. A entrada só é registrada como facial com o comprovante dessa identificação, que vale uma vez e
+   por 5 minutos.
+
+**Privacidade:** o cadastro exige consentimento, a assinatura é criptografada com AES-256-GCM e é
+apagada quando o consentimento é revogado.
+
+### Precisão medida
+
+Medição com o próprio código do projeto em 4.400 fotos da base pública
+[LFW](https://huggingface.co/datasets/logasja/lfw), que não acompanha o repositório:
+
+| Teste                                                        | Resultado                |
+| ------------------------------------------------------------ | ------------------------ |
+| Dizer se duas fotos são da mesma pessoa, no melhor limite    | 99,5% de 2.195 pares     |
+| Reconhecer quem cadastrou 3 fotos, entre 2.130 pessoas       | 227 de 228, sem trocas   |
+| Reconhecer quem cadastrou 1 foto, entre 2.130 pessoas        | 1.230 de 1.310, 2 trocas |
+| Estranhos aceitos por engano, comparados com as outras 2.129 | 20 de 2.130 (0,9%)       |
+
+As três últimas linhas usam o limite do sistema (0,5), mais rígido que o melhor para pares: prefere
+pedir o CPF a confundir pessoas. O limite foi escolhido com essas mesmas fotos, e o resultado em uma
+portaria depende da câmera e da iluminação.
+
+### Limites
+
+- A prova de vida roda no navegador e dificulta o uso de uma foto, mas não barra um vídeo da pessoa
+  piscando nem um computador adulterado. Por isso, o sistema pressupõe um porteiro presente.
+- Gêmeos idênticos podem ser recusados no cadastro facial. Nesse caso, use o CPF.
+- Fora do `localhost`, o navegador só libera a câmera em páginas com HTTPS.
+
+Modelos: [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface)
+(Apache 2.0) e os do pacote [Human](https://github.com/vladmandic/human) (MIT).
+
+## Rodar localmente
+
+Requisitos: Node.js 22 ou superior e PostgreSQL 17, instalado na máquina ou pelo Docker.
+
+1. Copie `.env.example` para `.env`, troque a senha do banco nos dois lugares e defina
+   `SEED_PASSWORD` e `FACE_KEY`.
+2. Rode:
+
+```bash
+npm install
+npm run db:setup # com Docker, use npm run db:up
+npm run db:deploy
+npm run db:seed
+npm run dev
+```
+
+O `db:setup` pede a senha do usuário `postgres`, definida na instalação, e não a guarda.
+
+A interface abre em <http://localhost:5173> e a API em <http://localhost:3333/api/health>.
+O `db:seed` cria as contas `admin@`, `gestor@` e `portaria@agrosafe.example`, todas com a senha
+de `SEED_PASSWORD`.
+
+## Perfis
+
+| Ação                                                                   | Portaria | Gestor | Administrador |
+| ---------------------------------------------------------------------- | -------- | ------ | ------------- |
+| Registrar entradas e saídas, cadastrar pessoas e veículos              | Sim      | Sim    | Sim           |
+| Trocar ou apagar um rosto já cadastrado                                | Não      | Sim    | Sim           |
+| Alterar cadastros, criar granjas e empresas                            | Não      | Sim    | Sim           |
+| Liberar um bloqueio por prazo ou corrigir uma saída, com justificativa | Não      | Sim    | Não           |
+| Exportar o histórico, com o CPF mascarado                              | Não      | Sim    | Sim           |
+| Gerenciar usuários e ver a auditoria                                   | Não      | Não    | Sim           |
+
+## Comandos
+
+| Comando              | O que faz                                           |
+| -------------------- | --------------------------------------------------- |
+| `npm run dev`        | Inicia a API e a interface                          |
+| `npm test`           | Roda os testes que não usam banco                   |
+| `npm run test:db`    | Testa a API em um banco separado, o `agrosafe_test` |
+| `npm run typecheck`  | Confere os tipos                                    |
+| `npm run lint`       | Procura problemas no código                         |
+| `npm run build`      | Gera a versão de produção                           |
+| `npm run db:setup`   | Cria o usuário e o banco no PostgreSQL instalado    |
+| `npm run db:up`      | Sobe o PostgreSQL pelo Docker                       |
+| `npm run db:migrate` | Cria uma migração após mudar o schema               |
