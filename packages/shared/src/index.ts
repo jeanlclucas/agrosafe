@@ -1,5 +1,6 @@
 export * from './cnpj';
 export * from './consent';
+export * from './constants';
 export * from './cpf';
 export * from './dashboard';
 export * from './face';

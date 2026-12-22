@@ -15,6 +15,7 @@ const ACTIONS: Record<string, string> = {
   OVERRIDE: 'Liberou apesar do bloqueio',
   CORRECT_EXIT: 'Corrigiu a saída',
   EXPORT: 'Exportou',
+  ANONYMIZE: 'Apagou os dados pessoais',
 };
 const ENTITIES: Record<string, string> = {
   User: 'Usuário',

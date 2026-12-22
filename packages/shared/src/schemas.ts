@@ -1,15 +1,14 @@
 import { z } from 'zod';
 import { isValidCnpj, normalizeCnpj } from './cnpj';
+import {
+  DASHBOARD_DAYS,
+  DECISIONS,
+  FACE_SAMPLES,
+  FACE_VECTOR_LENGTH,
+  PERSON_TYPES,
+  ROLES,
+} from './constants';
 import { isValidCpf, normalizeCpf } from './cpf';
-
-export const ROLES = ['ADMIN', 'MANAGER', 'OPERATOR'] as const;
-export type Role = (typeof ROLES)[number];
-
-export const PERSON_TYPES = ['EMPLOYEE', 'VISITOR', 'CONTRACTOR', 'DRIVER'] as const;
-export type PersonType = (typeof PERSON_TYPES)[number];
-
-export const DECISIONS = ['ALLOWED', 'BLOCKED', 'OVERRIDDEN'] as const;
-export type Decision = (typeof DECISIONS)[number];
 
 const id = z.uuid('Identificador inválido');
 const text = (max = 120) => z.string().trim().min(2, 'Informe ao menos 2 caracteres').max(max);
@@ -85,10 +84,6 @@ const justification = z
   .min(10, 'Explique o motivo (mínimo 10 caracteres)')
   .max(500);
 
-/** Tamanho da assinatura que o modelo facial gera. */
-export const FACE_VECTOR_LENGTH = 128;
-export const FACE_SAMPLES = 3;
-
 const faceVector = z
   .array(z.number().min(-1).max(1))
   .length(FACE_VECTOR_LENGTH)
@@ -144,7 +139,6 @@ export const attemptQuerySchema = attemptFilterSchema.extend(pageSchema.shape);
 
 export const situationQuerySchema = z.object({ personId: id, vehicleId: id.optional() });
 
-export const DASHBOARD_DAYS = [7, 30, 90] as const;
 export const dashboardQuerySchema = z.object({
   days: z.coerce.number().pipe(z.literal(DASHBOARD_DAYS)).default(7),
 });

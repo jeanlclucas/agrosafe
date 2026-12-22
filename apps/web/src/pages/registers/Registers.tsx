@@ -6,13 +6,14 @@ import { api, errorMessage, type CurrentUser } from '../../api';
 import { Table, type Column } from '../../components/Table';
 import { Button, Dialog, Field, Notice, PageHeader, Pagination, Select } from '../../components/ui';
 import { useDebounced, useList } from '../../lib/queries';
+import { AnonymizeForm } from './AnonymizeForm';
 import { PersonFace } from './PersonFace';
 import { RecordForm } from './RecordForm';
 import { PEOPLE, RESOURCES, type Resource, type Row } from './resources';
 
 const PAGE_SIZE = 20;
 
-type Open = { name: 'create' } | { name: 'edit' | 'face'; row: Row };
+type Open = { name: 'create' } | { name: 'edit' | 'face' | 'anonymize'; row: Row };
 
 /** A lista traz o CPF mascarado; para editar uma pessoa é preciso buscar o cadastro completo. */
 function EditPerson({ id, onDone }: { id: string; onDone: () => void }) {
@@ -52,7 +53,7 @@ function ResourceList({ resource, user }: { resource: Resource; user: CurrentUse
             Rosto<span className="sr-only"> de {resource.name(row)}</span>
           </Button>
         )}
-        {!isOperator && (
+        {!isOperator && !row.anonymizedAt && (
           <>
             <Button variant="secondary" onClick={() => setOpen({ name: 'edit', row })}>
               Editar<span className="sr-only"> {resource.name(row)}</span>
@@ -65,6 +66,12 @@ function ResourceList({ resource, user }: { resource: Resource; user: CurrentUse
               >
                 {row.active ? 'Desativar' : 'Reativar'}
                 <span className="sr-only"> {resource.name(row)}</span>
+              </Button>
+            )}
+            {isPeople && !row.active && user.role === 'ADMIN' && (
+              <Button variant="danger" onClick={() => setOpen({ name: 'anonymize', row })}>
+                Apagar dados
+                <span className="sr-only"> de {resource.name(row)}</span>
               </Button>
             )}
           </>
@@ -138,6 +145,11 @@ function ResourceList({ resource, user }: { resource: Resource; user: CurrentUse
           ) : (
             <RecordForm resource={resource} row={open.row} onDone={close} />
           )}
+        </Dialog>
+      )}
+      {open?.name === 'anonymize' && (
+        <Dialog title={`Apagar os dados de ${resource.name(open.row)}`} onClose={close}>
+          <AnonymizeForm id={open.row.id} onDone={close} />
         </Dialog>
       )}
       {open?.name === 'face' && (

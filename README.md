@@ -6,8 +6,7 @@ Quem esteve em uma granja precisa esperar um período antes de entrar em outra, 
 transportar doenças entre os plantéis. O AgroSafe calcula esse prazo e informa se a entrada
 pode ser liberada e, se não puder, quando poderá.
 
-> Em desenvolvimento. Prontos: a API, o reconhecimento facial e as telas. Faltam os testes de ponta a
-> ponta e a demonstração online.
+> Em desenvolvimento. Falta a demonstração online.
 
 ## Telas
 
@@ -71,6 +70,26 @@ portaria depende da câmera e da iluminação.
 Modelos: [SFace](https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface)
 (Apache 2.0) e os do pacote [Human](https://github.com/vladmandic/human) (MIT).
 
+## Apagar dados pessoais
+
+O administrador pode apagar nome, CPF, telefone, função, vínculos e rosto de um cadastro desativado.
+As visitas ficam no histórico como "Pessoa removida", porque servem para rastrear doenças entre as
+granjas. Quem ainda pode estar em vazio não pode ser apagado: bastaria um cadastro novo para escapar
+do prazo. As justificativas são texto livre, então não devem citar nomes.
+
+## Segurança
+
+- **Login:** senhas com Argon2id, sessão de 12 horas em cookie que o JavaScript não lê e que, em
+  produção, só trafega por HTTPS. Há limite de tentativas por endereço e por conta.
+- **Permissões:** conferidas na API. Um teste percorre todas as rotas e exige login em cada uma.
+- **Dados pessoais:** CPF mascarado nas listas e no CSV, respostas fora do cache, buscas fora do log e
+  biometria criptografada.
+- **Navegador:** a política de conteúdo (CSP) só aceita código do próprio site, e a página não abre
+  dentro de outras.
+- **Segredos:** ficam no `.env`, fora do repositório e do código enviado ao navegador.
+
+Ainda não há verificação em duas etapas nem recuperação de senha: quem troca a senha é o administrador.
+
 ## Rodar localmente
 
 Requisitos: Node.js 22 ou superior e PostgreSQL 17, instalado na máquina ou pelo Docker.
@@ -102,18 +121,29 @@ de `SEED_PASSWORD`.
 | Alterar cadastros, criar granjas e empresas                            | Não      | Sim    | Sim           |
 | Liberar um bloqueio por prazo ou corrigir uma saída, com justificativa | Não      | Sim    | Não           |
 | Exportar o histórico, com o CPF mascarado                              | Não      | Sim    | Sim           |
-| Gerenciar usuários e ver a auditoria                                   | Não      | Não    | Sim           |
+| Gerenciar usuários, ver a auditoria e apagar dados pessoais            | Não      | Não    | Sim           |
+
+## Testes
+
+- **Unitários:** regra sanitária, CPF e CNPJ, prova de vida, comparação de rostos e formatação.
+- **API com banco:** permissões, bloqueios, criptografia, auditoria e entradas ao mesmo tempo.
+- **Ponta a ponta:** portaria, perfis, cadastros, exportação, celular e acessibilidade (axe), sobre a
+  versão de produção. O reconhecimento facial roda de verdade, com fotos de exemplo que piscam no
+  lugar da câmera.
+
+O GitHub Actions roda tudo a cada envio.
 
 ## Comandos
 
-| Comando              | O que faz                                           |
-| -------------------- | --------------------------------------------------- |
-| `npm run dev`        | Inicia a API e a interface                          |
-| `npm test`           | Roda os testes que não usam banco                   |
-| `npm run test:db`    | Testa a API em um banco separado, o `agrosafe_test` |
-| `npm run typecheck`  | Confere os tipos                                    |
-| `npm run lint`       | Procura problemas no código                         |
-| `npm run build`      | Gera a versão de produção                           |
-| `npm run db:setup`   | Cria o usuário e o banco no PostgreSQL instalado    |
-| `npm run db:up`      | Sobe o PostgreSQL pelo Docker                       |
-| `npm run db:migrate` | Cria uma migração após mudar o schema               |
+| Comando              | O que faz                                                                        |
+| -------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`        | Inicia a API e a interface                                                       |
+| `npm test`           | Roda os testes que não usam banco                                                |
+| `npm run test:db`    | Testa a API em um banco separado, o `agrosafe_test`                              |
+| `npm run test:e2e`   | Usa o sistema no Chrome como uma pessoa usaria, em outro banco, o `agrosafe_e2e` |
+| `npm run typecheck`  | Confere os tipos                                                                 |
+| `npm run lint`       | Procura problemas no código                                                      |
+| `npm run build`      | Gera a versão de produção                                                        |
+| `npm run db:setup`   | Cria o usuário e o banco no PostgreSQL instalado                                 |
+| `npm run db:up`      | Sobe o PostgreSQL pelo Docker                                                    |
+| `npm run db:migrate` | Cria uma migração após mudar o schema                                            |

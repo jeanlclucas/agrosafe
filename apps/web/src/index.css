@@ -8,4 +8,6 @@
 
 :root {
   color-scheme: light dark;
+  background: light-dark(var(--color-white), var(--color-stone-950));
+  color: light-dark(var(--color-stone-900), var(--color-stone-100));
 }

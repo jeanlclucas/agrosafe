@@ -1,4 +1,4 @@
-import type { PersonType } from './schemas';
+import type { PersonType } from './constants';
 
 /**
  * Semelhança mínima (cosseno) para considerar que dois rostos são da mesma pessoa.

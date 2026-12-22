@@ -2,6 +2,9 @@ node_modules/
 dist/
 apps/api/src/generated/
 coverage/
+e2e/.auth/
+test-results/
+playwright-report/
 *.log
 *.tsbuildinfo
 
