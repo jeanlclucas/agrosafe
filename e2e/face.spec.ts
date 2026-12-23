@@ -11,9 +11,9 @@ test('cadastra o rosto, reconhece em outra foto, recusa um estranho e apaga ao r
   request,
 }) => {
   // Os modelos rodam no processador e a captura espera a pessoa piscar
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
   const person = await createPerson(request, 'Rosto');
-  const slow = { timeout: 60_000 };
+  const slow = { timeout: 120_000 };
 
   await simulateCamera(page, FACES.enrolled);
   await page.goto('/cadastros/people');

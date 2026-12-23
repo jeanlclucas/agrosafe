@@ -39,9 +39,19 @@ const photos = path.join(
   '../assets/screenshot-facematch.jpg',
 );
 
+/**
+ * O GitHub não tem placa de vídeo, e cada quadro leva mais tempo para ser analisado do que dura uma
+ * piscada. Com o relógio da página mais lento, a prova de vida é testada com os limites de verdade.
+ */
+const CLOCK_SLOWDOWN = process.env.CI ? 6 : 1;
+
 /** Troca a câmera por uma foto que pisca, pintando a pele da pálpebra sobre os olhos. */
 export async function simulateCamera(page: Page, face: Face): Promise<void> {
   await page.route('**/camera-simulada.jpg', (route) => route.fulfill({ path: photos }));
+  await page.addInitScript((slowdown) => {
+    const realNow = performance.now.bind(performance);
+    performance.now = () => realNow() / slowdown;
+  }, CLOCK_SLOWDOWN);
   await page.addInitScript(({ crop, eyes }) => {
     navigator.mediaDevices.getUserMedia = async () => {
       const photo = await createImageBitmap(
