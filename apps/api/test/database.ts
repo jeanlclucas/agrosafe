@@ -8,7 +8,9 @@ import { createDb } from '../src/lib/db';
  * Recria um banco só para testes, no mesmo servidor do .env, e devolve o endereço dele.
  * O banco de uso não é tocado.
  */
-export async function recreateDatabase(name: 'agrosafe_test' | 'agrosafe_e2e'): Promise<string> {
+export async function recreateDatabase(
+  name: 'agrosafe_test' | 'agrosafe_e2e' | 'agrosafe_demo',
+): Promise<string> {
   const envFile = new URL('../../../.env', import.meta.url);
   if (existsSync(envFile)) process.loadEnvFile(envFile);
   if (!process.env.DATABASE_URL) throw new Error('Defina DATABASE_URL no .env');

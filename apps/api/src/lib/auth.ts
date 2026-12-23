@@ -36,7 +36,17 @@ export async function login(db: Db, email: string, password: string) {
   if (!user || !matches || !user.active) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.');
   }
+  return openSession(db, user);
+}
 
+/** Entrada sem senha, usada só no site de demonstração. */
+export async function loginDemo(db: Db, role: Role) {
+  const user = await db.user.findFirst({ where: { role, active: true } });
+  if (!user) throw new AppError(503, 'DEMO_NOT_READY', 'A demonstração está sendo preparada.');
+  return openSession(db, user);
+}
+
+async function openSession(db: Db, user: CurrentUser) {
   const token = randomBytes(32).toString('base64url');
   const now = new Date();
   await db.$transaction([

@@ -8,6 +8,7 @@ import { version } from '../package.json';
 import type { Env } from './env';
 import { authenticate } from './lib/auth';
 import { createDb } from './lib/db';
+import { restrictDemo } from './lib/demo';
 import { registerErrorHandlers } from './lib/errors';
 import { accessRoutes } from './routes/access';
 import { authRoutes } from './routes/auth';
@@ -47,16 +48,21 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
 
   await app.register(
     async (api) => {
-      api.get('/health', async (): Promise<HealthResponse> => ({ status: 'ok', version }));
+      // Dados pessoais não podem ficar guardados no navegador nem em servidores no caminho
+      api.addHook('onSend', async (_request, reply) => {
+        reply.header('Cache-Control', 'no-store');
+      });
+      api.get('/health', async (): Promise<HealthResponse> => ({
+        status: 'ok',
+        version,
+        demo: env.DEMO_MODE,
+      }));
       authRoutes(api, db, env);
 
       // Tudo o que for registrado aqui dentro exige login
       await api.register(async (secured) => {
         secured.addHook('onRequest', authenticate(db));
-        // Dados pessoais não podem ficar guardados no navegador nem em servidores no caminho
-        secured.addHook('onSend', async (_request, reply) => {
-          reply.header('Cache-Control', 'no-store');
-        });
+        if (env.DEMO_MODE) secured.addHook('onRequest', restrictDemo);
         farmRoutes(secured, db);
         companyRoutes(secured, db);
         peopleRoutes(secured, db);

@@ -146,6 +146,21 @@ do prazo. As justificativas são texto livre, então não devem citar nomes.
 
 Ainda não há verificação em duas etapas nem recuperação de senha: quem troca a senha é o administrador.
 
+## Demonstração online
+
+As telas ficam na Vercel, a API no Render e o banco no Neon. A Vercel repassa `/api` para o Render, e
+assim o navegador fala com um endereço só e o cookie da sessão continua restrito ao próprio site.
+
+Com `DEMO_MODE=true`, a API:
+
+- abre os perfis de gestor e de porteiro com um clique, sem senha;
+- só grava entradas e saídas: cadastros e biometria são recusados no servidor, e não só na tela;
+- recria os dados fictícios a cada início e a cada 24 horas, e se recusa a iniciar em um banco com
+  outros usuários, consentimentos ou rostos.
+
+O servidor gratuito desliga sem uso, e o primeiro acesso pode levar cerca de um minuto. A
+configuração está em [`render.yaml`](render.yaml) e [`vercel.json`](apps/web/vercel.json).
+
 ## Rodar localmente
 
 Requisitos: Node.js 22 ou superior e PostgreSQL 17, instalado na máquina ou pelo Docker.

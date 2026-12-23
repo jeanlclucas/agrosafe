@@ -1,4 +1,11 @@
-import type { Dashboard, Decision, FaceCheckResult, PersonType, Role } from '@agrosafe/shared';
+import type {
+  Dashboard,
+  Decision,
+  FaceCheckResult,
+  HealthResponse,
+  PersonType,
+  Role,
+} from '@agrosafe/shared';
 
 export interface CurrentUser {
   id: string;
@@ -6,6 +13,9 @@ export interface CurrentUser {
   email: string;
   role: Role;
 }
+
+/** Perfis abertos aos visitantes da demonstração. */
+export type DemoRole = Exclude<Role, 'ADMIN'>;
 
 export interface Page<T> {
   items: T[];
@@ -178,6 +188,7 @@ export const errorMessage = (error: unknown): string =>
   error instanceof ApiError ? error.message : 'Algo deu errado. Tente de novo.';
 
 export const api = {
+  health: () => request<HealthResponse>('GET', '/health'),
   /** Usuário conectado, ou `null` se não houver sessão. */
   me: () =>
     request<CurrentUser>('GET', '/auth/me').catch((error: unknown) => {
@@ -186,6 +197,7 @@ export const api = {
     }),
   login: (email: string, password: string) =>
     request<CurrentUser>('POST', '/auth/login', { email, password }),
+  loginDemo: (role: DemoRole) => request<CurrentUser>('POST', '/auth/demo', { role }),
   logout: () => request<void>('POST', '/auth/logout'),
 
   list: <T>(resource: string, filters: Filters) =>

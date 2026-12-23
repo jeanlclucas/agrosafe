@@ -14,6 +14,8 @@ const envSchema = z.object({
   /** Quantos proxies da hospedagem ficam na frente da API. Define o IP usado nos limites. */
   TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  /** Site público de demonstração: entrada sem senha, cadastros travados e banco recriado. */
+  DEMO_MODE: z.stringbool().default(false),
 });
 
 export type Env = z.infer<typeof envSchema>;

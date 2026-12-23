@@ -19,7 +19,7 @@ afterAll(async () => {
 });
 
 const ID = '00000000-0000-4000-8000-000000000000';
-const PUBLIC = ['POST /auth/login', 'POST /auth/logout'];
+const PUBLIC = ['POST /auth/login', 'POST /auth/logout', 'POST /auth/demo'];
 
 /** Lê as rotas do próprio código, para que uma rota nova já entre no teste. */
 const routesFolder = new URL('../src/routes/', import.meta.url);
