@@ -11,7 +11,7 @@ pode ser liberada e, se não puder, quando poderá.
 **O que tem aqui:** React, TypeScript, Fastify, PostgreSQL e Prisma · reconhecimento facial que roda no
 navegador · 3 perfis de acesso e auditoria · testes unitários, de API com banco real e de ponta a ponta.
 
-> Projeto de portfólio, com pessoas e granjas fictícias. A demonstração online está a caminho.
+> Projeto de portfólio, com pessoas e granjas fictícias. **[Abrir a demonstração online](https://agrosafe-demo.vercel.app)**: entre como gestor ou porteiro com um clique. O servidor gratuito dorme sem uso, então a primeira abertura pode levar cerca de um minuto.
 
 ## Telas
 
