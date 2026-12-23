@@ -266,6 +266,15 @@ describe('consultas da portaria e do painel', () => {
     expect(log?.details).toMatchObject({ rows: 1 });
   });
 
+  it('grava o horário certo, qualquer que seja o fuso do servidor do banco', async () => {
+    const { farmA, personId } = await scenario();
+    await enter({ farmId: farmA, personId });
+    const [row] = await db.$queryRaw<{ seconds: number }[]>`
+      SELECT abs(extract(epoch FROM now() - "attemptedAt"))::float AS seconds
+      FROM "AccessAttempt" WHERE "personId" = ${personId}::uuid`;
+    expect(row?.seconds).toBeLessThan(60);
+  });
+
   it('resume o movimento, com um item para cada dia do período', async () => {
     const { farmA, farmB, personId } = await scenario();
     const before = (await operator.call('GET', '/dashboard?days=7')).body;
