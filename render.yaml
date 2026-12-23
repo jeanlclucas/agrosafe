@@ -1,0 +1,30 @@
+# API da demonstração no Render. As telas ficam na Vercel e o banco no Neon
+services:
+  - type: web
+    name: agrosafe-api
+    runtime: node
+    plan: free
+    # A mesma região do banco, porque cada tela faz várias consultas
+    region: virginia
+    # As migrações rodam aqui porque o plano grátis não tem comando antes do deploy
+    buildCommand: npm ci --include=dev && npm run build -w @agrosafe/api && npm run db:deploy
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /api/health
+    # Só publica o que passou nos testes do GitHub
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DEMO_MODE
+        value: 'true'
+      - key: FACE_KEY
+        generateValue: true
+      # Preenchidos no painel do Render, nunca aqui
+      - key: DATABASE_URL
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false

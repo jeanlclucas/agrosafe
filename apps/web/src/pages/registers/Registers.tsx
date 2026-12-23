@@ -5,6 +5,7 @@ import { Navigate, NavLink, useParams } from 'react-router';
 import { api, errorMessage, type CurrentUser } from '../../api';
 import { Table, type Column } from '../../components/Table';
 import { Button, Dialog, Field, Notice, PageHeader, Pagination, Select } from '../../components/ui';
+import { useDemo } from '../../lib/demo';
 import { useDebounced, useList } from '../../lib/queries';
 import { AnonymizeForm } from './AnonymizeForm';
 import { PersonFace } from './PersonFace';
@@ -39,9 +40,10 @@ function ResourceList({ resource, user }: { resource: Resource; user: CurrentUse
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['list'] }),
   });
 
+  const isDemo = useDemo();
   const isOperator = user.role === 'OPERATOR';
   const isPeople = resource === PEOPLE;
-  const canCreate = !isOperator || ['people', 'vehicles'].includes(resource.path);
+  const canCreate = !isDemo && (!isOperator || ['people', 'vehicles'].includes(resource.path));
   const close = () => setOpen(undefined);
 
   const actions: Column<Row> = {
@@ -79,7 +81,8 @@ function ResourceList({ resource, user }: { resource: Resource; user: CurrentUse
       </span>
     ),
   };
-  const columns = isPeople || !isOperator ? [...resource.columns, actions] : resource.columns;
+  const hasActions = !isDemo && (isPeople || !isOperator);
+  const columns = hasActions ? [...resource.columns, actions] : resource.columns;
 
   return (
     <>

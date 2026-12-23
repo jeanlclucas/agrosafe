@@ -33,6 +33,9 @@ const patchOf = <T extends z.ZodRawShape>(schema: z.ZodObject<T>) =>
     .partial()
     .refine((value) => Object.keys(value).length > 0, 'Informe o que deve mudar');
 
+/** Perfis que um visitante da demonstração pode experimentar. */
+export const demoLoginSchema = z.object({ role: z.enum(['OPERATOR', 'MANAGER']) });
+
 export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1, 'Informe a senha').max(128),
