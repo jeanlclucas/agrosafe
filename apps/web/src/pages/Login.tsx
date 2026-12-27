@@ -1,23 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { api, errorMessage, type DemoRole } from '../api';
+import { Brand } from '../components/Brand';
 import { Button, Field, Notice } from '../components/ui';
 import { useDemo } from '../lib/demo';
-
-function Brand() {
-  return (
-    <>
-      <h1 className="flex items-center gap-3 text-3xl font-semibold tracking-tight">
-        <ShieldCheck aria-hidden className="size-9 text-green-700 dark:text-green-500" />
-        AgroSafe
-      </h1>
-      <p className="text-stone-600 dark:text-stone-300">
-        Controle de acesso a granjas com verificação de vazio sanitário.
-      </p>
-    </>
-  );
-}
 
 function DemoLogin() {
   const queryClient = useQueryClient();
