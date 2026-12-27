@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { api, errorMessage, type CurrentUser, type InsideItem } from '../api';
+import { DEMO_JUSTIFICATION_HINT, useDemo } from '../lib/demo';
 import { toLocalInput } from '../lib/format';
 import { useList } from '../lib/queries';
 import { Button, Field, Notice, Select } from './ui';
@@ -15,6 +16,7 @@ interface ExitFormProps {
 
 export function ExitForm({ user, farmId, personId, enteredAt, onDone }: ExitFormProps) {
   const queryClient = useQueryClient();
+  const isDemo = useDemo();
   const [correcting, setCorrecting] = useState(false);
   const inside = useList<InsideItem>('access/inside', { farmId, pageSize: 100 });
   const vehicles = inside.data?.items.flatMap(({ vehicle }) => vehicle ?? []) ?? [];
@@ -81,7 +83,7 @@ export function ExitForm({ user, farmId, personId, enteredAt, onDone }: ExitForm
             name="justification"
             minLength={10}
             maxLength={500}
-            hint="Fica registrada na auditoria."
+            hint={isDemo ? DEMO_JUSTIFICATION_HINT : 'Fica registrada na auditoria.'}
             required
           />
         </>

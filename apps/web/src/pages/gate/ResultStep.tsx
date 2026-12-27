@@ -3,6 +3,7 @@ import { CircleCheck, OctagonX } from 'lucide-react';
 import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { api, errorMessage, type Attempt, type CurrentUser } from '../../api';
 import { Button, Field, Notice } from '../../components/ui';
+import { DEMO_JUSTIFICATION_HINT, useDemo } from '../../lib/demo';
 import { formatCountdown, formatDateTime } from '../../lib/format';
 import { useNow } from '../../lib/queries';
 
@@ -69,6 +70,7 @@ function OverrideForm({
   onDone: (attempt: Attempt) => void;
 }) {
   const queryClient = useQueryClient();
+  const isDemo = useDemo();
   const override = useMutation({
     mutationFn: (justification: string) => api.enter({ ...input, override: { justification } }),
     onSuccess: (attempt) => {
@@ -93,7 +95,9 @@ function OverrideForm({
         name="justification"
         minLength={10}
         maxLength={500}
-        hint="Fica no histórico e na auditoria, com o seu nome."
+        hint={
+          isDemo ? DEMO_JUSTIFICATION_HINT : 'Fica no histórico e na auditoria, com o seu nome.'
+        }
         required
       />
       {override.isError && <Notice kind="error">{errorMessage(override.error)}</Notice>}
