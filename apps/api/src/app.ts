@@ -68,7 +68,7 @@ export async function buildApp(env: Env): Promise<FastifyInstance> {
         peopleRoutes(secured, db);
         vehicleRoutes(secured, db);
         userRoutes(secured, db);
-        accessRoutes(secured, db);
+        accessRoutes(secured, db, env.DEMO_MODE);
         faceRoutes(secured, db, env.FACE_KEY);
         dashboardRoutes(secured, db);
       });

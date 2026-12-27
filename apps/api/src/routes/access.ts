@@ -17,6 +17,7 @@ import { audit, changedFields } from '../lib/audit';
 import { requireRole } from '../lib/auth';
 import type { Db } from '../lib/db';
 import { toCsv, type CsvColumn } from '../lib/csv';
+import { hideJustification } from '../lib/demo';
 import { AppError } from '../lib/errors';
 import { contains, paginate } from '../lib/list';
 
@@ -66,16 +67,20 @@ function historyWhere({
   };
 }
 
-export function accessRoutes(app: FastifyInstance, db: Db): void {
+export function accessRoutes(app: FastifyInstance, db: Db, isDemo: boolean): void {
   // Um bloqueio também responde 201: a tentativa foi registrada, e `decision` diz o resultado
   app.post('/access/entries', async (request, reply) => {
-    const attempt = await registerEntry(db, request.user, entrySchema.parse(request.body));
+    const input = entrySchema.parse(request.body);
+    if (isDemo) hideJustification(input.override);
+    const attempt = await registerEntry(db, request.user, input);
     return reply.code(201).send(attempt);
   });
 
-  app.post('/access/exits', async (request) =>
-    registerExit(db, request.user, exitSchema.parse(request.body)),
-  );
+  app.post('/access/exits', async (request) => {
+    const input = exitSchema.parse(request.body);
+    if (isDemo) hideJustification(input.correction);
+    return registerExit(db, request.user, input);
+  });
 
   /** Onde a pessoa e o veículo estão agora, para a portaria oferecer entrada ou saída. */
   app.get('/access/situation', async (request) => {

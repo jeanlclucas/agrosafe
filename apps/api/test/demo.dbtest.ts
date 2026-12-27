@@ -74,6 +74,53 @@ describe('demonstração', () => {
     }
   });
 
+  it('não guarda o texto livre de um visitante no histórico nem na auditoria', async () => {
+    const text = 'Um recado ofensivo para o próximo visitante';
+    const send = async (path: string, payload: object) => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/access/${path}`,
+        payload,
+        cookies,
+      });
+      expect(response.statusCode, response.body).toBeLessThan(300);
+      return response.json();
+    };
+
+    // Está em vazio: a liberação exige justificativa
+    const blocked = await db.person.findFirstOrThrow({ where: { fullName: 'Patrícia Lemos' } });
+    const farm = await db.farm.findFirstOrThrow({ where: { name: 'Granja Boa Vista' } });
+    const attempt = await send('entries', {
+      personId: blocked.id,
+      farmId: farm.id,
+      override: { justification: text },
+    });
+    expect(attempt).toMatchObject({
+      decision: 'OVERRIDDEN',
+      justification: 'Texto não guardado na demonstração.',
+    });
+
+    await send('exits', {
+      personId: blocked.id,
+      farmId: farm.id,
+      correction: { leftAt: attempt.attemptedAt, justification: text },
+    });
+
+    const saved = JSON.stringify([await db.accessAttempt.findMany(), await db.auditLog.findMany()]);
+    expect(saved).toContain('Texto não guardado na demonstração.');
+    expect(saved).not.toContain(text);
+  });
+
+  it('continua exigindo uma justificativa válida', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/access/entries',
+      payload: { personId: ID, farmId: ID, override: { justification: 'curta' } },
+      cookies,
+    });
+    expect(response.statusCode).toBe(400);
+  });
+
   it('registra uma saída e volta ao início ao ser recriada', async () => {
     const find = () =>
       db.stay.findFirstOrThrow({ where: { person: { fullName: 'Carlos Menezes' } } });
