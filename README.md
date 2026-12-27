@@ -155,10 +155,12 @@ Com `DEMO_MODE=true`, a API:
 
 - abre os perfis de gestor e de porteiro com um clique, sem senha;
 - só grava entradas e saídas: cadastros e biometria são recusados no servidor, e não só na tela;
+- troca o texto das justificativas por um aviso, para um visitante não deixar recados aos outros;
 - recria os dados fictícios a cada início e a cada 24 horas, e se recusa a iniciar em um banco com
   outros usuários, consentimentos ou rostos.
 
-O servidor gratuito desliga sem uso, e o primeiro acesso pode levar cerca de um minuto. A
+O servidor gratuito desliga sem uso, e o primeiro acesso pode levar cerca de um minuto. Enquanto ele
+acorda, a página explica a espera e deixa testar a regra do vazio sanitário no próprio navegador. A
 configuração está em [`render.yaml`](render.yaml) e [`vercel.json`](apps/web/vercel.json).
 
 ## Rodar localmente
@@ -220,3 +222,8 @@ O GitHub Actions roda tudo a cada envio.
 | `npm run db:setup`   | Cria o usuário e o banco no PostgreSQL instalado                                 |
 | `npm run db:up`      | Sobe o PostgreSQL pelo Docker                                                    |
 | `npm run db:migrate` | Cria uma migração após mudar o schema                                            |
+
+## Licença
+
+[MIT](LICENSE). Os modelos faciais têm licenças próprias, citadas em
+[Reconhecimento facial](#reconhecimento-facial).
