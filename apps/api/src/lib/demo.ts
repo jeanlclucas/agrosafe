@@ -13,6 +13,13 @@ export async function restrictDemo({ method, routeOptions }: FastifyRequest): Pr
   throw new AppError(403, 'DEMO_READ_ONLY', 'Esta ação fica desligada na demonstração.');
 }
 
+const HIDDEN_TEXT = 'Texto não guardado na demonstração.';
+
+/** Descarta o texto livre de um visitante, que os outros veriam no histórico ou na auditoria. */
+export function hideJustification(input?: { justification: string }): void {
+  if (input) input.justification = HIDDEN_TEXT;
+}
+
 /** Apaga tudo e recria os exemplos. Recusa um banco que não seja só de demonstração. */
 export async function resetDemo(db: Db): Promise<void> {
   const [otherUsers, consents, faces] = await Promise.all([

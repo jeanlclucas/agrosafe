@@ -10,11 +10,11 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import { api, errorMessage, type CurrentUser } from './api';
 import { Button, Notice } from './components/ui';
-import { useDemo, useHealth } from './lib/demo';
+import { useDemo, useHealth, WAKE_UP } from './lib/demo';
 import { endSession } from './lib/session';
 import { Audit } from './pages/Audit';
 import { Dashboard } from './pages/Dashboard';
@@ -23,6 +23,7 @@ import { History } from './pages/History';
 import { Inside } from './pages/Inside';
 import { Login } from './pages/Login';
 import { Registers } from './pages/registers/Registers';
+import { Waiting } from './pages/Waiting';
 
 const LINKS = [
   { to: '/portaria', label: 'Portaria', Icon: DoorOpen },
@@ -36,21 +37,9 @@ const AUDIT_LINK = { to: '/auditoria', label: 'Auditoria', Icon: ScrollText };
 function DemoBanner() {
   return (
     <p className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
-      Demonstração com pessoas e granjas fictícias. Não digite dados reais: o que você registrar
-      fica visível para outros visitantes até o próximo reinício, no máximo em um dia.
-    </p>
-  );
-}
-
-function Loading() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 3000);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <p role="status" className="p-6">
-      {slow ? 'O servidor está iniciando. Isso pode levar cerca de um minuto…' : 'Carregando…'}
+      Demonstração com pessoas e granjas fictícias. Não digite dados reais: as entradas e saídas
+      ficam visíveis para outros visitantes por até um dia. O texto das justificativas não é
+      guardado.
     </p>
   );
 }
@@ -140,20 +129,28 @@ export function App() {
   } = useQuery({
     queryKey: ['me'],
     queryFn: api.me,
-    // Cobre o tempo de um servidor gratuito acordar
-    retry: 4,
-    retryDelay: 3000,
+    ...WAKE_UP,
     staleTime: 60_000,
   });
   const health = useHealth();
+  const [exploring, setExploring] = useState(false);
+  const loading = isPending || health.isPending;
 
-  if (isPending || health.isPending) return <Loading />;
   if (error && user === undefined) {
     return (
       <main className="mx-auto max-w-md space-y-4 p-6">
         <Notice kind="error">{errorMessage(error)}</Notice>
         <Button onClick={() => void refetch()}>Tentar de novo</Button>
       </main>
+    );
+  }
+  if (loading || exploring) {
+    return (
+      <Waiting
+        ready={!loading}
+        onExplore={() => setExploring(true)}
+        onContinue={() => setExploring(false)}
+      />
     );
   }
   return user ? <Shell user={user} /> : <Login />;
