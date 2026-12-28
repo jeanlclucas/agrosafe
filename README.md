@@ -13,6 +13,8 @@ navegador · 3 perfis de acesso e auditoria · testes unitários, de API com ban
 
 > Projeto de portfólio, com pessoas e granjas fictícias. **[Abrir a demonstração online](https://agrosafe-demo.vercel.app)**: entre como gestor ou porteiro com um clique. O servidor gratuito dorme sem uso, então a primeira abertura pode levar cerca de um minuto.
 
+> **English:** Access control for livestock farms. Anyone who visited one farm must wait before entering another, to avoid spreading animal diseases. The system identifies the person by face or CPF (the Brazilian ID number), calculates the waiting time, and allows or blocks the entry.
+
 ## Telas
 
 - **Portaria:** identifica pelo rosto ou CPF e mostra LIBERADO ou BLOQUEADO, com o motivo e a contagem
